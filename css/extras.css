@@ -1,0 +1,171 @@
+/* Estilos de las pestañas Personal y Anuncios, y botones de acción en tablas.
+   Se carga después de styles.css (ver index.html). */
+
+.btn-sm {
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.btn-danger {
+  border-color: var(--red);
+  color: var(--red);
+}
+.btn-danger:hover {
+  background: var(--red-bg);
+}
+td.acciones,
+.acciones {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+td.acciones {
+  display: table-cell;
+  text-align: right;
+}
+td.acciones .btn + .btn {
+  margin-left: 8px;
+}
+
+.aviso {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin: 0 0 14px;
+}
+
+.pill.gray {
+  background: var(--head);
+  color: var(--muted);
+}
+
+/* formularios */
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+.field textarea:focus {
+  outline: 0;
+  border-color: var(--maroon);
+}
+.field input[readonly] {
+  background: var(--bg);
+  color: var(--muted);
+}
+.hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.lbl {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.checks {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--maroon);
+}
+
+/* credenciales de una cuenta nueva */
+.cred {
+  background: var(--head);
+  border-radius: 14px;
+  padding: 14px 16px;
+  text-align: left;
+  display: grid;
+  gap: 10px;
+}
+.cred small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.cred b {
+  font-weight: 500;
+  word-break: break-all;
+}
+
+/* anuncios */
+.anuncios {
+  display: grid;
+  gap: 16px;
+  max-width: 860px;
+}
+.anuncio {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px 22px;
+}
+.anuncio.destacado {
+  border-color: var(--amber);
+  background: #fffaf0;
+}
+.anuncio-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.anuncio h3 {
+  margin: 0 0 2px;
+  font-size: 18px;
+  color: var(--maroon-dark);
+}
+.anuncio small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.anuncio p {
+  margin: 12px 0 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.anuncio-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tag {
+  background: var(--head);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.tag.area {
+  background: #f7ecea;
+  color: var(--maroon);
+}

@@ -5,13 +5,17 @@ import {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
   query,
   orderBy,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { $, esc, norm, toast } from "../utils.js";
 import { ESTATUS, ESTATUS_COLOR, TURNOS } from "../constants.js";
-import { cache, listen, gruposUnicos } from "../state.js";
+import { state, cache, listen, gruposUnicos, grupoIdDe } from "../state.js";
+
+// Solo Control Escolar agrega, edita o importa alumnos (Enfermería los consulta)
+const puedeEditar = () => state.currentProfile?.rol === "control_escolar";
 import { openModal, closeModal } from "../modal.js";
 import { modalImportarAlumnos } from "./alumnosImportar.js";
 
@@ -49,11 +53,18 @@ function filaAlumnoHTML(a) {
     <td><span class="pill ${pagado ? "green" : "red"}">${pagado ? "Activo" : "Inactivo por pago"}</span></td>
     <td><span class="pill ${ESTATUS_COLOR[est] || "green"}">${esc(est)}</span></td>
     <td class="${dentro ? "loc-dentro" : "loc-fuera"}">${dentro ? "Dentro" : "Fuera"}</td>
+    ${puedeEditar() ? `<td class="acciones"><button class="btn btn-sm" data-edit="${esc(a.id)}">Editar</button></td>` : ""}
   </tr>`;
 }
 
 export function vistaAlumnos() {
   const f = { q: "", grupo: "", turno: "", estado: "", estatus: "" };
+
+  if (!puedeEditar()) {
+    $("#btn-add").hidden = true;
+    $("#btn-import").hidden = true;
+    $("thead tr th:last-child").remove();
+  }
 
   const render = () => {
     $("#filters").innerHTML = filtrosHTML(f);
@@ -68,16 +79,22 @@ export function vistaAlumnos() {
     const rows = filtrarAlumnos(f);
     $("#tbody").innerHTML = rows.length
       ? rows.map(filaAlumnoHTML).join("")
-      : `<tr><td colspan="7" class="empty">Sin resultados</td></tr>`;
+      : `<tr><td colspan="8" class="empty">Sin resultados</td></tr>`;
     $("#count").textContent = `Mostrando ${rows.length} alumnos`;
+
+    document.querySelectorAll("#tbody [data-edit]").forEach((b) => {
+      b.onclick = () => modalAlumno(cache.alumnos.find((x) => x.id === b.dataset.edit));
+    });
   };
 
   $("#q").oninput = (e) => {
     f.q = e.target.value;
     render();
   };
-  $("#btn-add").onclick = () => modalAlumno();
-  $("#btn-import").onclick = () => modalImportarAlumnos();
+  if (puedeEditar()) {
+    $("#btn-add").onclick = () => modalAlumno();
+    $("#btn-import").onclick = () => modalImportarAlumnos();
+  }
   listen(
     "alumnos",
     query(collection(db, "alumnos"), orderBy("nombre")),
@@ -85,18 +102,19 @@ export function vistaAlumnos() {
   );
 }
 
-/* ---------- Agregar alumno ---------- */
-export function modalAlumno() {
+/* ---------- Agregar / editar alumno ---------- */
+export function modalAlumno(a = null) {
+  const edit = !!a;
   openModal(`
-    <h3>Agregar alumno</h3>
-    <p class="sub">Se guarda en la base de datos de CetisAsiste.</p>
+    <h3>${edit ? "Editar" : "Agregar"} alumno</h3>
+    <p class="sub">${edit ? "La matrícula no se puede cambiar. Los cambios los ve también la app." : "Se guarda en la base de datos de CetisAsiste."}</p>
     <form id="f-alumno">
       <div class="form-grid">
-        <div class="field"><label>Matrícula *</label><input name="matricula" required /></div>
-        <div class="field"><label>Grupo *</label><input name="grupo" required placeholder="102" /></div>
-        <div class="field full"><label>Nombre completo *</label><input name="nombre" required /></div>
-        <div class="field"><label>Turno *</label><select name="turno">${TURNOS.map((t) => `<option>${t}</option>`).join("")}</select></div>
-        <div class="field"><label>Correo institucional</label><input name="correo" type="email" /></div>
+        <div class="field"><label>Matrícula *</label><input name="matricula" required value="${esc(a?.id)}" ${edit ? "readonly" : ""} /></div>
+        <div class="field"><label>Grupo *</label><input name="grupo" required placeholder="102" value="${esc(a?.grupo)}" /></div>
+        <div class="field full"><label>Nombre completo *</label><input name="nombre" required value="${esc(a?.nombre)}" /></div>
+        <div class="field"><label>Turno *</label><select name="turno">${TURNOS.map((t) => `<option ${a?.turno === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+        <div class="field"><label>Correo institucional</label><input name="correo" type="email" value="${esc(a?.correo)}" /></div>
       </div>
       <p class="error" id="f-err" hidden></p>
       <div class="modal-actions">
@@ -105,25 +123,47 @@ export function modalAlumno() {
       </div>
     </form>`);
 
+  const mostrarError = (msg) => { $("#f-err").textContent = msg; $("#f-err").hidden = false; };
+
   $("#f-alumno").onsubmit = async (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(e.target));
-    d.matricula = d.matricula.trim();
-    const ref = doc(db, "alumnos", d.matricula);
-    if ((await getDoc(ref)).exists()) {
-      $("#f-err").textContent = "Ya existe un alumno con esa matrícula";
-      $("#f-err").hidden = false;
-      return;
-    }
-    await setDoc(ref, {
-      ...d,
+    const id = d.matricula.trim();
+    const grupo = d.grupo.trim();
+    if (id.includes("/")) return mostrarError("La matrícula no puede contener '/'");
+    if (grupo.includes("/")) return mostrarError("El grupo no puede contener '/'");
+
+    // noControl y grupoId son los campos que usan la app y las reglas de Firestore
+    const datos = {
+      matricula: id,
+      noControl: id,
       nombre: d.nombre.trim(),
-      pagado: true,
-      estatus: "Sin incidencias",
-      ubicacion: "Fuera",
-      creado: serverTimestamp(),
-    });
+      grupo,
+      grupoId: grupoIdDe(grupo),
+      turno: d.turno,
+      correo: d.correo.trim(),
+      actualizadoEn: serverTimestamp(),
+    };
+
+    const ref = doc(db, "alumnos", id);
+    try {
+      if (edit) {
+        await updateDoc(ref, datos);
+      } else {
+        if ((await getDoc(ref)).exists()) return mostrarError("Ya existe un alumno con esa matrícula");
+        await setDoc(ref, {
+          ...datos,
+          pagado: true,
+          estatus: "Sin incidencias",
+          ubicacion: "Fuera",
+          creado: serverTimestamp(),
+        });
+      }
+    } catch (ex) {
+      console.error(ex);
+      return mostrarError("No se pudo guardar (revisa permisos)");
+    }
     closeModal();
-    toast("Alumno agregado");
+    toast(edit ? "Alumno actualizado" : "Alumno agregado");
   };
 }

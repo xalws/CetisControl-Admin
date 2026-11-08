@@ -8,7 +8,42 @@ export const ESTATUS_COLOR = {
 
 export const TURNOS = ["Matutino", "Vespertino"];
 
-export const ROLES_PERMITIDOS = ["admin", "control_escolar", "enfermeria"];
+/* Roles que pueden entrar a la web. Deben existir igual en las reglas de Firestore
+   (control_escolar tiene permisos completos; enfermeria es de lectura casi total). */
+export const ROLES_PERMITIDOS = ["control_escolar", "enfermeria"];
+
+/* Personal que se administra desde la pestaña "Personal" (id del rol -> etiqueta) */
+export const ROLES_PERSONAL = {
+  profesor: "Profesor",
+  prefecto: "Prefecto",
+  enfermeria: "Enfermería",
+  control_escolar: "Control escolar",
+};
+
+/* Qué rol puede abrir cada pestaña (las reglas de Firestore también lo exigen) */
+export const RUTAS_ROL = {
+  alumnos: ["control_escolar", "enfermeria"],
+  pagos: ["control_escolar"],
+  practicantes: ["control_escolar"],
+  horarios: ["control_escolar"],
+  registros: ["control_escolar", "enfermeria"],
+  salud: ["control_escolar", "enfermeria"],
+  personal: ["control_escolar"],
+  anuncios: ["control_escolar"],
+};
+
+/* Motivos para autorizar la salida de un alumno desde Enfermería */
+export const MOTIVOS_SALIDA = [
+  "Malestar general", "Dolor de cabeza", "Dolor de estómago", "Fiebre", "Lesión o golpe",
+  "Cita médica", "Emergencia familiar", "Otro",
+];
+
+/* Anuncios */
+export const AREAS_ANUNCIO = ["Control escolar", "Dirección", "Enfermería", "Finanzas", "Prefectura"];
+export const DESTINATARIOS = [
+  { id: "padre", label: "Padres de familia" },
+  { id: "alumno", label: "Alumnos" },
+];
 
 /* Materias disponibles para armar horarios. Edita esta lista con las materias reales del plantel. */
 export const MATERIAS = [

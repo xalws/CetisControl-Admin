@@ -6,6 +6,10 @@ import { vistaPagos } from "./views/pagos.js";
 import { vistaPracticantes } from "./views/practicantes.js";
 import { vistaHorarios } from "./views/horarios.js";
 import { vistaRegistros } from "./views/registros.js";
+import { vistaPersonal } from "./views/personal.js";
+import { vistaAnuncios } from "./views/anuncios.js";
+import { vistaSalud } from "./views/salud.js";
+import { RUTAS_ROL } from "./constants.js";
 
 const routes = {
   alumnos: vistaAlumnos,
@@ -13,6 +17,9 @@ const routes = {
   practicantes: vistaPracticantes,
   horarios: vistaHorarios,
   registros: vistaRegistros,
+  personal: vistaPersonal,
+  anuncios: vistaAnuncios,
+  salud: vistaSalud,
 };
 
 const htmlCache = {};
@@ -29,8 +36,9 @@ async function cargarHTML(name) {
 
 export async function router() {
   if (!state.currentUser) return;
-  const name = (location.hash || "#alumnos").slice(1);
-  const view = routes[name] ? name : "alumnos";
+  let view = (location.hash || "#alumnos").slice(1);
+  if (!routes[view]) view = "alumnos";
+  if (!RUTAS_ROL[view]?.includes(state.currentProfile?.rol)) view = "alumnos";
   const id = ++navId;
 
   document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("active", a.dataset.route === view));

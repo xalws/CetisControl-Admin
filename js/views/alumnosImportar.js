@@ -4,6 +4,7 @@ import { doc, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/fire
 import { $, esc, norm, toast } from "../utils.js";
 import { TURNOS } from "../constants.js";
 import { openModal, closeModal } from "../modal.js";
+import { grupoIdDe } from "../state.js";
 
 const COLUMNAS = ["matricula", "nombre", "grupo", "turno", "correo"];
 
@@ -55,6 +56,9 @@ async function guardarAlumnos(validos) {
     const batch = writeBatch(db);
     validos.slice(i, i + 400).forEach((a) => {
       const { n, errs, ...datos } = a;
+      // noControl y grupoId son los campos que usan la app y las reglas de Firestore
+      datos.noControl = a.matricula;
+      datos.grupoId = grupoIdDe(a.grupo);
       // merge: no pisa pagado/estatus/ubicación de alumnos que ya existían
       batch.set(doc(db, "alumnos", a.matricula), datos, { merge: true });
     });

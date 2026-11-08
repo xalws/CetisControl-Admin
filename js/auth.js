@@ -1,19 +1,14 @@
 /* Login, sesión y control de acceso por rol */
-import { auth, db, DOMINIO_USUARIOS } from "./firebase.js";
+import { auth, db, usuarioACorreo } from "./firebase.js";
 import {
   signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { $, toast } from "./utils.js";
-import { ROLES_PERMITIDOS } from "./constants.js";
+import { ROLES_PERMITIDOS, RUTAS_ROL } from "./constants.js";
 import { state, clearListeners } from "./state.js";
 import { openModal, closeModal } from "./modal.js";
 import { router } from "./router.js";
-
-function usuarioACorreo(u) {
-  u = u.trim();
-  return u.includes("@") ? u : `${u}@${DOMINIO_USUARIOS}`;
-}
 
 function initTogglePassword() {
   $("#toggle-pass").addEventListener("click", () => {
@@ -70,19 +65,47 @@ function mostrarLogin() {
   $("#login-view").hidden = false;
 }
 
+async function rechazar(mensaje) {
+  await signOut(auth);
+  $("#login-error").textContent = mensaje;
+  $("#login-error").hidden = false;
+}
+
 async function mostrarApp(user) {
-  // Solo pasan quienes tengan perfil con rol permitido en /usuarios/{uid}
-  const snap = await getDoc(doc(db, "usuarios", user.uid));
-  const rol = snap.data()?.rol;
-  if (!snap.exists() || !ROLES_PERMITIDOS.includes(rol)) {
-    await signOut(auth);
-    $("#login-error").textContent = "Tu cuenta no tiene acceso al panel administrativo";
-    $("#login-error").hidden = false;
-    return;
+  // Solo pasan quienes tengan perfil activo con un rol permitido en /usuarios/{uid}
+  let snap;
+  try {
+    snap = await getDoc(doc(db, "usuarios", user.uid));
+  } catch (ex) {
+    console.error("No se pudo leer usuarios/" + user.uid, ex.code, ex.message);
+    return rechazar("No se pudo leer tu perfil (revisa las reglas de Firestore)");
   }
+  const perfil = snap.data();
+  if (!snap.exists() || perfil.activo !== true || !ROLES_PERMITIDOS.includes(perfil.rol)) {
+    return rechazar("Tu cuenta no tiene acceso al panel administrativo");
+  }
+
+  // Configuración del plantel (periodo actual, dominio, etc.)
+  try {
+    const cfg = await getDoc(doc(db, "configuracion", "plantel"));
+    if (cfg.exists()) {
+      state.config = cfg.data();
+      if (cfg.data().periodoActual) state.periodo = cfg.data().periodoActual;
+    }
+  } catch (ex) {
+    console.warn("No se pudo leer configuracion/plantel; se usa el periodo por defecto", ex.code);
+  }
+
   state.currentUser = user;
-  state.currentProfile = snap.data();
-  $("#user-name").textContent = state.currentProfile.nombre || user.email;
+  state.currentProfile = perfil;
+  $("#user-name").textContent = perfil.nombre || user.email;
+
+  // Menú según el rol: cada pestaña solo aparece a quien tiene permiso
+  document.querySelectorAll("nav a[data-route]").forEach((a) => {
+    a.hidden = !RUTAS_ROL[a.dataset.route]?.includes(perfil.rol);
+  });
+  $(".brand-sub").textContent = `${perfil.rol === "enfermeria" ? "Enfermería" : "Control Escolar"} · CETis 61`;
+
   $("#login-view").hidden = true;
   $("#app-view").hidden = false;
   router();
