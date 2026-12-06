@@ -12,7 +12,7 @@ export const firebaseConfig = {
   measurementId: "G-L5MGH8EGXM"
 };
 
-// Dominio de los correos del plantel (igual que configuracion/plantel.dominioCorreo)
+// Dominio de los correos del plantel 
 export const DOMINIO_USUARIOS = "cetis61.mx";
 
 export const app = initializeApp(firebaseConfig);
@@ -20,7 +20,6 @@ export const auth = getAuth(app);
 // Detecta solo si la red bloquea WebChannel/QUIC y cambia a long polling
 export const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 
-/* "maria.lopez" -> "maria.lopez@cetis61.mx"; si ya trae @, se deja igual */
 export function usuarioACorreo(u) {
   u = u.trim().toLowerCase();
   return u.includes("@") ? u : `${u}@${DOMINIO_USUARIOS}`;

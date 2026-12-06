@@ -1,152 +1,317 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CetisAsiste · Administración</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css" />
-  <link rel="stylesheet" href="css/extras.css" />
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-</head>
-<body>
-
-  <!-- ============ LOGIN ============ -->
-  <section id="login-view" class="login">
-    <div class="login-side">
-      <div class="login-logo">⇥</div>
-      <h1>CetisAsiste</h1>
-      <p class="muted-light">Control de entradas y salidas del CETis 61 Cd. Juárez</p>
-      <p class="strong-light">Acceso para Control Escolar y Enfermería</p>
-    </div>
-    <div class="login-main">
-      <form id="login-form" class="login-box" autocomplete="on">
-        <h2>Iniciar sesión</h2>
-        <p class="muted">Usa el usuario que te asignó el plantel</p>
-
-        <label for="login-user">Usuario</label>
-        <div class="input-wrap">
-          <input id="login-user" type="text" placeholder="Ingresa tu usuario" required />
-        </div>
-
-        <label for="login-pass">Contraseña</label>
-        <div class="input-wrap">
-          <span class="ico"></span>
-          <input id="login-pass" type="password" placeholder="Contraseña" required />
-          <button type="button" id="toggle-pass" class="eye" aria-label="Mostrar contraseña">👁</button>
-        </div>
-
-        <a href="#" id="forgot" class="forgot">¿Olvidaste tu contraseña?</a>
-        <p id="login-error" class="error" hidden></p>
-        <button type="submit" class="btn btn-primary btn-block">Iniciar sesión</button>
-      </form>
-    </div>
-  </section>
-
-  <!-- ============  Menu ============ -->
-  <section id="app-view" class="app" hidden>
-    <aside class="sidebar">
-      <div>
-        <div class="brand">CetisAsiste</div>
-        <div class="brand-sub">Control Escolar · CETis 61</div>
-        <nav>
-          <a href="#alumnos" data-route="alumnos">
-  <span>
-    <svg class="icono-menu" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-      <path d="M0 0h24v24H0z" fill="none" />
-      <path fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 20c0-1.742-1.67-3.223-4-3.773M15 20c0-2.21-2.686-4-6-4s-6 1.79-6 4m12-7a4 4 0 0 0 0-8m-6 8a4 4 0 1 1 0-8a4 4 0 0 1 0 8" />
-    </svg>
-  </span>Alumnos
-</a>
-
-<a href="#pagos" data-route="pagos">
-  <span>
-    <svg class="icono-menu" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-      <path d="M0 0h24v24H0z" fill="none" />
-      <path fill="#ffffff" d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2m-1 14H5c-.55 0-1-.45-1-1v-5h16v5c0 .55-.45 1-1 1m1-10H4V7c0-.55.45-1 1-1h14c.55 0 1 .45 1 1z" />
-    </svg>
-  </span>Estado de pago
-</a>
-
-<a href="#practicantes" data-route="practicantes">
-  <span>
-    <svg class="icono-menu" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-      <path d="M0 0h24v24H0z" fill="none" />
-      <path fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-5m-4 0V5a2 2 0 1 1 4 0v1m-4 0a2 2 0 1 0 4 0m-5 8a2 2 0 1 0 0-4a2 2 0 0 0 0 4m0 0c1.306 0 2.417.835 2.83 2M9 14a3 3 0 0 0-2.83 2M15 11h3m-3 4h2" />
-    </svg>
-  </span>Practicantes
-</a>
-
-<a href="#horarios" data-route="horarios">
-  <span>
-    <svg class="icono-menu" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-      <path d="M0 0h24v24H0z" fill="none" />
-      <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-        <circle cx="12" cy="12" r="10" />
-        <path d="m15 16l-2.414-2.414A2 2 0 0 1 12 12.172V6" />
-      </g>
-    </svg>
-  </span>Horarios
-</a>
-
-<a href="#registros" data-route="registros">
-  <span>
-    <svg class="icono-menu" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-      <path d="M0 0h24v24H0z" fill="none" />
-      <path fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m7.286 11l5-6l5 6m-10 0h-3v8h8m-5-8h-4l3-4h4.337zm10 0h3v1m-3-1h4l-3-4h-4.338zm-2 6l2 2l4-4m-7-2a2 2 0 1 1-4 0a2 2 0 0 1 4 0" />
-    </svg>
-  </span>Entradas y salidas
-</a>
-
-<a href="#personal" data-route="personal" data-solo="control_escolar" hidden>
-  <span>
-    <svg class="icono-menu" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-      <path d="M0 0h24v24H0z" fill="none" />
-      <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-        <rect x="3" y="4" width="18" height="16" rx="2" />
-        <circle cx="9" cy="11" r="2" />
-        <path d="M15 9h3m-3 4h3M6 17c.5-1.5 1.7-2 3-2s2.5.5 3 2" />
-      </g>
-    </svg>
-  </span>Personal
-</a>
-
-<a href="#anuncios" data-route="anuncios" data-solo="control_escolar" hidden>
-  <span>
-    <svg class="icono-menu" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-      <path d="M0 0h24v24H0z" fill="none" />
-      <path fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1m13-3a5 5 0 0 1 0 8" />
-    </svg>
-  </span>Anuncios
-</a>
-        </nav>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CetisAsiste · Administración</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/extras.css" />
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  </head>
+  <body>
+    <!-- ============ LOGIN ============ -->
+    <section id="login-view" class="login">
+      <div class="login-side">
+        <div class="login-logo">⇥</div>
+        <h1>CetisAsiste</h1>
+        <p class="muted-light">
+          Control de entradas y salidas del CETis 61 Cd. Juárez
+        </p>
+        <p class="strong-light">Acceso para Control Escolar y Enfermería</p>
       </div>
-      <div class="user-box">
-        <div id="user-name" class="user-name">Nombre del usuario</div>
-        <a id="btn-logout" class="link-btn">
-  <span>
-    <svg class="icono-menu" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-      <path d="M0 0h24v24H0z" fill="none" />
-      <path fill="#fff" d="M11.25 19a.75.75 0 0 1 .75-.75h6a.25.25 0 0 0 .25-.25V6a.25.25 0 0 0-.25-.25h-6a.75.75 0 0 1 0-1.5h6c.966 0 1.75.784 1.75 1.75v12A1.75 1.75 0 0 1 18 19.75h-6a.75.75 0 0 1-.75-.75" />
-      <path fill="#fff" d="M15.612 13.115a1 1 0 0 1-1 1H9.756q-.035.533-.086 1.066l-.03.305a.718.718 0 0 1-1.025.578a16.8 16.8 0 0 1-4.885-3.539l-.03-.031a.72.72 0 0 1 0-.998l.03-.031a16.8 16.8 0 0 1 4.885-3.539a.718.718 0 0 1 1.025.578l.03.305q.051.532.086 1.066h4.856a1 1 0 0 1 1 1z" />
-    </svg>
-  </span>
-  Cerrar sesión
-</a>
+      <div class="login-main">
+        <form id="login-form" class="login-box" autocomplete="on">
+          <h2>Iniciar sesión</h2>
+          <p class="muted">Usa el usuario que te asignó el plantel</p>
+
+          <label for="login-user">Usuario</label>
+          <div class="input-wrap">
+            <input
+              id="login-user"
+              type="text"
+              placeholder="Ingresa tu usuario"
+              required
+            />
+          </div>
+
+          <label for="login-pass">Contraseña</label>
+          <div class="input-wrap">
+            <span class="ico"></span>
+            <input
+              id="login-pass"
+              type="password"
+              placeholder="Contraseña"
+              required
+            />
+            <button
+              type="button"
+              id="toggle-pass"
+              class="eye"
+              aria-label="Mostrar contraseña"
+            >
+              👁
+            </button>
+          </div>
+
+          <a href="#" id="forgot" class="forgot">¿Olvidaste tu contraseña?</a>
+          <p id="login-error" class="error" hidden></p>
+          <button type="submit" class="btn btn-primary btn-block">
+            Iniciar sesión
+          </button>
+        </form>
       </div>
-    </aside>
+    </section>
 
-    <main id="main" class="main"></main>
-  </section>
+    <!-- ============  Menu ============ -->
+    <section id="app-view" class="app" hidden>
+      <aside class="sidebar">
+        <div>
+          <div class="brand">CetisAsiste</div>
+          <div class="brand-sub">Control Escolar · CETis 61</div>
+          <nav>
+            <a href="#alumnos" data-route="alumnos">
+              <span>
+                <svg
+                  class="icono-menu"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M0 0h24v24H0z" fill="none" />
+                  <path
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M21 20c0-1.742-1.67-3.223-4-3.773M15 20c0-2.21-2.686-4-6-4s-6 1.79-6 4m12-7a4 4 0 0 0 0-8m-6 8a4 4 0 1 1 0-8a4 4 0 0 1 0 8"
+                  />
+                </svg> </span
+              >Alumnos
+            </a>
 
-  <!-- ============ MODAL ============ -->
-  <div id="modal-backdrop" class="backdrop" hidden>
-    <div id="modal" class="modal" role="dialog" aria-modal="true"></div>
-  </div>
+            <a href="#pagos" data-route="pagos">
+              <span>
+                <svg
+                  class="icono-menu"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M0 0h24v24H0z" fill="none" />
+                  <path
+                    fill="#ffffff"
+                    d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2m-1 14H5c-.55 0-1-.45-1-1v-5h16v5c0 .55-.45 1-1 1m1-10H4V7c0-.55.45-1 1-1h14c.55 0 1 .45 1 1z"
+                  />
+                </svg> </span
+              >Estado de pago
+            </a>
 
-  <div id="toast" class="toast" hidden></div>
+            <!-- <a href="#practicantes" data-route="practicantes">
+              <span>
+                <svg
+                  class="icono-menu"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M0 0h24v24H0z" fill="none" />
+                  <path
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M10 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-5m-4 0V5a2 2 0 1 1 4 0v1m-4 0a2 2 0 1 0 4 0m-5 8a2 2 0 1 0 0-4a2 2 0 0 0 0 4m0 0c1.306 0 2.417.835 2.83 2M9 14a3 3 0 0 0-2.83 2M15 11h3m-3 4h2"
+                  />
+                </svg> </span
+              >Practicantes
+            </a> -->
 
-  <script type="module" src="js/app.js"></script>
-</body>
+            <a href="#horarios" data-route="horarios">
+              <span>
+                <svg
+                  class="icono-menu"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M0 0h24v24H0z" fill="none" />
+                  <g
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m15 16l-2.414-2.414A2 2 0 0 1 12 12.172V6" />
+                  </g>
+                </svg> </span
+              >Horarios
+            </a>
+
+            <a
+              href="#personal"
+              data-route="personal"
+              data-solo="control_escolar"
+              hidden
+            >
+              <span>
+                <svg
+                  class="icono-menu"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M0 0h24v24H0z" fill="none" />
+                  <g
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                  >
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <circle cx="9" cy="11" r="2" />
+                    <path d="M15 9h3m-3 4h3M6 17c.5-1.5 1.7-2 3-2s2.5.5 3 2" />
+                  </g>
+                </svg> </span
+              >Personal
+            </a>
+
+            <a
+              href="#calendario"
+              data-route="calendario"
+              data-solo="control_escolar"
+              hidden
+            >
+              <span>
+                <svg
+                  class="icono-menu"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M0 0h24v24H0z" fill="none" />
+                  <g
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                  >
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <circle cx="9" cy="11" r="2" />
+                    <path d="M15 9h3m-3 4h3M6 17c.5-1.5 1.7-2 3-2s2.5.5 3 2" />
+                  </g>
+                </svg> </span
+              > Calendario
+            </a>
+
+            <a
+              href="#anuncios"
+              data-route="anuncios"
+              data-solo="control_escolar"
+              hidden
+            >
+              <span>
+                <svg
+                  class="icono-menu"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M0 0h24v24H0z" fill="none" />
+                  <path
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1m13-3a5 5 0 0 1 0 8"
+                  />
+                </svg> </span
+              >Anuncios
+            </a>
+            <a
+              href="#salud"
+              data-route="salud"
+              data-solo="enfermeria"
+              hidden
+            >
+              <span>
+                <svg
+                  class="icono-menu"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M0 0h24v24H0z" fill="none" />
+                  <path
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2c-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+                  />
+                </svg> </span
+              >Salud y salidas
+            </a>
+          </nav>
+        </div>
+        <div id="ciclo-box" class="user-name" style="padding:0 0 12px;font-size:13px"></div>
+        <div class="user-box">
+          <div id="user-name" class="user-name">Nombre del usuario</div>
+          <a id="btn-logout" class="link-btn">
+            <span>
+              <svg
+                class="icono-menu"
+                xmlns="http://www.w3.org/2000/svg"
+                width="1em"
+                height="1em"
+                viewBox="0 0 24 24"
+              >
+                <path d="M0 0h24v24H0z" fill="none" />
+                <path
+                  fill="#fff"
+                  d="M11.25 19a.75.75 0 0 1 .75-.75h6a.25.25 0 0 0 .25-.25V6a.25.25 0 0 0-.25-.25h-6a.75.75 0 0 1 0-1.5h6c.966 0 1.75.784 1.75 1.75v12A1.75 1.75 0 0 1 18 19.75h-6a.75.75 0 0 1-.75-.75"
+                />
+                <path
+                  fill="#fff"
+                  d="M15.612 13.115a1 1 0 0 1-1 1H9.756q-.035.533-.086 1.066l-.03.305a.718.718 0 0 1-1.025.578a16.8 16.8 0 0 1-4.885-3.539l-.03-.031a.72.72 0 0 1 0-.998l.03-.031a16.8 16.8 0 0 1 4.885-3.539a.718.718 0 0 1 1.025.578l.03.305q.051.532.086 1.066h4.856a1 1 0 0 1 1 1z"
+                />
+              </svg>
+            </span>
+            Cerrar sesión
+          </a>
+        </div>
+      </aside>
+
+      <main id="main" class="main"></main>
+    </section>
+
+    <!-- ============ MODAL ============ -->
+    <div id="modal-backdrop" class="backdrop" hidden>
+      <div id="modal" class="modal" role="dialog" aria-modal="true"></div>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
 </html>

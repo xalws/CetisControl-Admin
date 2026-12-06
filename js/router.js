@@ -1,4 +1,3 @@
-/* Router por hash: carga el HTML de cada pestaña desde /views y ejecuta su lógica */
 import { $ } from "./utils.js";
 import { state, clearListeners } from "./state.js";
 import { vistaAlumnos } from "./views/alumnos.js";
@@ -9,6 +8,8 @@ import { vistaRegistros } from "./views/registros.js";
 import { vistaPersonal } from "./views/personal.js";
 import { vistaAnuncios } from "./views/anuncios.js";
 import { vistaSalud } from "./views/salud.js";
+import { vistaCalendario } from "./views/calendario.js";
+import { pintarCiclo } from "./ciclo.js";
 import { RUTAS_ROL } from "./constants.js";
 
 const routes = {
@@ -20,6 +21,7 @@ const routes = {
   personal: vistaPersonal,
   anuncios: vistaAnuncios,
   salud: vistaSalud,
+  calendario: vistaCalendario,
 };
 
 const htmlCache = {};
@@ -40,12 +42,15 @@ export async function router() {
   if (!routes[view]) view = "alumnos";
   if (!RUTAS_ROL[view]?.includes(state.currentProfile?.rol)) view = "alumnos";
   const id = ++navId;
+  pintarCiclo(router);
 
-  document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("active", a.dataset.route === view));
+  document
+    .querySelectorAll("nav a")
+    .forEach((a) => a.classList.toggle("active", a.dataset.route === view));
   clearListeners();
 
   const html = await cargarHTML(view);
-  if (id !== navId) return; // el usuario cambió de pestaña mientras cargaba
+  if (id !== navId) return;
   $("#main").innerHTML = html;
   routes[view]();
 }

@@ -1,9 +1,6 @@
-/* Vista: Salud y salidas (Enfermería)
-   - Autorizar salida: crea alumnos/{id}/estatus con tipo "pase_salud" y avisa a los padres.
-   - Estado por salud: activa o desactiva alumnos/{id}.activoPorSalud. */
 import { db } from "../firebase.js";
 import {
-  collection, doc, addDoc, updateDoc, query, orderBy, limit, serverTimestamp,
+  collection, doc, addDoc, updateDoc, writeBatch, query, orderBy, limit, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { $, esc, norm, toast } from "../utils.js";
 import { MOTIVOS_SALIDA } from "../constants.js";
@@ -13,6 +10,33 @@ import { logCambio, historialHTML } from "../historial.js";
 import { avisarPadres } from "../avisos.js";
 
 const nombreActual = () => state.currentProfile?.nombre || state.currentUser?.email || "";
+
+const ubic = (a) => (String(a.ubicacion || "fuera").toLowerCase() === "dentro" ? "Dentro" : "Fuera");
+
+function paseVigente(a) {
+  const p = a.paseSalida;
+  if (!p || p.estado !== "autorizado") return null;
+  const f = p.fecha?.toDate ? p.fecha.toDate() : new Date(); 
+  return f.toDateString() === new Date().toDateString() ? p : null;
+}
+
+async function cancelarPase(id) {
+  const a = cache.alumnos.find((x) => x.id === id);
+  if (!a || !paseVigente(a)) return;
+  try {
+    await updateDoc(doc(db, "alumnos", id), {
+      "paseSalida.estado": "cancelado",
+      "paseSalida.canceladoEn": serverTimestamp(),
+      "paseSalida.canceladoPor": state.currentUser.uid,
+      actualizadoEn: serverTimestamp(),
+    });
+  } catch (ex) {
+    console.error(ex);
+    return toast("No se pudo cancelar el pase (revisa permisos)");
+  }
+  await logCambio("pase_salud", `${a.nombre}: pase de salida cancelado`, false).catch((ex) => console.warn("historial", ex.code));
+  toast("Pase cancelado");
+}
 
 function filtrosHTML(f) {
   const grupos = gruposUnicos();
@@ -28,20 +52,24 @@ function filtrar(f) {
     const sano = a.activoPorSalud !== false;
     return (!q || norm(a.nombre).includes(q) || norm(a.matricula).includes(q))
       && (!f.grupo || a.grupo === f.grupo)
-      && (!f.ubicacion || (a.ubicacion || "Fuera") === f.ubicacion)
+      && (!f.ubicacion || ubic(a) === f.ubicacion)
       && (!f.salud || (f.salud === "1") === sano);
   });
 }
 
 function filaHTML(a) {
   const sano = a.activoPorSalud !== false;
-  const dentro = (a.ubicacion || "Fuera") === "Dentro";
+  const dentro = ubic(a) === "Dentro";
+  const pase = paseVigente(a);
   return `<tr>
     <td class="mono">${esc(a.matricula)}</td><td class="name">${esc(a.nombre)}</td><td>${esc(a.grupo)}</td>
     <td class="${dentro ? "loc-dentro" : "loc-fuera"}">${dentro ? "Dentro" : "Fuera"}</td>
     <td><span class="switch-wrap"><label class="switch"><input type="checkbox" data-id="${esc(a.id)}" ${sano ? "checked" : ""} /><span class="slider"></span></label>
       <span class="${sano ? "txt-on" : "txt-off"}">${sano ? "Activo" : "Inactivo"}</span></span></td>
-    <td class="acciones"><button class="btn btn-sm btn-primary" data-pase="${esc(a.id)}">Autorizar salida</button></td>
+    <td class="acciones">${pase
+      ? `<span class="badge" title="${esc(pase.detalle || "")}">Salida autorizada · ${esc(pase.motivo)}</span>
+         <button class="btn btn-sm" data-cancelar="${esc(a.id)}">Cancelar</button>`
+      : `<button class="btn btn-sm btn-primary" data-pase="${esc(a.id)}">Autorizar salida</button>`}</td>
   </tr>`;
 }
 
@@ -87,6 +115,7 @@ export function vistaSalud() {
 
     document.querySelectorAll("#tbody input[type=checkbox]").forEach((cb) => (cb.onchange = () => cambiarSalud(cb.dataset.id, cb.checked, render)));
     document.querySelectorAll("#tbody [data-pase]").forEach((b) => (b.onclick = () => modalPase(cache.alumnos.find((x) => x.id === b.dataset.pase))));
+    document.querySelectorAll("#tbody [data-cancelar]").forEach((b) => (b.onclick = () => cancelarPase(b.dataset.cancelar)));
     pintarHistorial();
   };
 
@@ -104,7 +133,7 @@ export function vistaSalud() {
 /* ---------- Autorizar salida ---------- */
 export function modalPase(a) {
   if (!a) return;
-  const fuera = (a.ubicacion || "Fuera") !== "Dentro";
+  const fuera = ubic(a) !== "Dentro";
   openModal(`
     <h3>Autorizar salida</h3>
     <p class="sub">${esc(a.nombre)} · Grupo ${esc(a.grupo)} · ${esc(a.matricula)}</p>
@@ -131,7 +160,9 @@ export function modalPase(a) {
     btn.disabled = true;
 
     try {
-      await addDoc(collection(db, "alumnos", a.id, "estatus"), {
+      const batch = writeBatch(db);
+      const estatusRef = doc(collection(db, "alumnos", a.id, "estatus"));
+      batch.set(estatusRef, {
         tipo: "pase_salud",
         motivo,
         detalle,
@@ -140,6 +171,19 @@ export function modalPase(a) {
         fecha: serverTimestamp(),
         periodoId: state.periodo,
       });
+      batch.update(doc(db, "alumnos", a.id), {
+        paseSalida: {
+          estado: "autorizado",
+          motivo,
+          detalle,
+          fecha: serverTimestamp(),
+          por: state.currentUser.uid,
+          porNombre: nombreActual(),
+          estatusId: estatusRef.id,
+        },
+        actualizadoEn: serverTimestamp(),
+      });
+      await batch.commit();
     } catch (ex) {
       console.error(ex);
       btn.disabled = false;

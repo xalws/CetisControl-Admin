@@ -7,7 +7,7 @@ import { toast } from "./utils.js";
 export const state = { currentUser: null, currentProfile: null, config: null, periodo: "2026-2027-1" };
 
 export const cache = {
-  alumnos: [], practicantes: [], cambios: [], horarios: [], registros: [], personal: [], anuncios: [],
+  alumnos: [], practicantes: [], cambios: [], horarios: [], registros: [], personal: [], anuncios: [], estatus: [],
 };
 
 /* "102" -> "2026-2027-1_102" (formato de grupoId que usan la app y las reglas) */
@@ -37,8 +37,8 @@ export function clearListeners() {
 
 export function listen(name, q, onData) {
   const un = onSnapshot(q, (snap) => {
-    cache[name] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (name === "alumnos") cache[name].forEach(normalizarAlumno);
+    cache[name] = snap.docs.map((d) => ({ id: d.id, _padre: d.ref.parent.parent?.id ?? null, ...d.data() }));
+    if (name === "alumnos") cache[name] = cache[name].filter((a) => !a.egresado).map(normalizarAlumno);
     onData();
   }, (err) => {
     console.error(`[${name}]`, err.code, err.message);

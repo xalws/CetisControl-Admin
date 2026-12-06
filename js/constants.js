@@ -22,14 +22,15 @@ export const ROLES_PERSONAL = {
 
 /* Qué rol puede abrir cada pestaña (las reglas de Firestore también lo exigen) */
 export const RUTAS_ROL = {
-  alumnos: ["control_escolar", "enfermeria"],
+  alumnos: ["control_escolar"],
   pagos: ["control_escolar"],
   practicantes: ["control_escolar"],
   horarios: ["control_escolar"],
   registros: ["control_escolar", "enfermeria"],
-  salud: ["control_escolar", "enfermeria"],
+  salud: ["enfermeria"],
   personal: ["control_escolar"],
   anuncios: ["control_escolar"],
+  calendario: ["control_escolar"],
 };
 
 /* Motivos para autorizar la salida de un alumno desde Enfermería */

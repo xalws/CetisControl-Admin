@@ -7,7 +7,7 @@ import {
   collection, doc, setDoc, updateDoc, deleteDoc, deleteField, query, where, serverTimestamp, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { $, esc, norm, toast } from "../utils.js";
-import { ROLES_PERSONAL } from "../constants.js";
+import { ROLES_PERSONAL, MATERIAS } from "../constants.js";
 import { state, cache, listen, grupoIdDe, grupoCorto } from "../state.js";
 import { openModal, closeModal } from "../modal.js";
 import { confirmar } from "../confirm.js";
@@ -51,11 +51,13 @@ function filtrar(f) {
 function filaHTML(p) {
   const act = p.activo === true;
   const grupos = p.rol === "profesor" ? (p.grupos || []).map(grupoCorto).join(", ") : "";
+  const materias = p.rol === "profesor" ? (p.materias || []).join(", ") : "";
   return `<tr>
     <td class="name">${esc(p.nombre)}</td>
     <td class="mono">${esc(p.correo)}</td>
     <td><span class="pill gray">${esc(ROLES_PERSONAL[p.rol] || p.rol)}</span></td>
     <td>${esc(grupos || "—")}</td>
+    <td>${esc(materias || "—")}</td>
     <td><span class="switch-wrap"><label class="switch"><input type="checkbox" data-id="${esc(p.id)}" ${act ? "checked" : ""} /><span class="slider"></span></label>
       <span class="${act ? "txt-on" : "txt-off"}">${act ? "Activo" : "Inactivo"}</span></span></td>
     <td class="acciones">
@@ -106,7 +108,7 @@ export function vistaPersonal() {
     const rows = filtrar(f);
     $("#tbody").innerHTML = rows.length
       ? rows.map(filaHTML).join("")
-      : `<tr><td colspan="6" class="empty">Sin personal registrado</td></tr>`;
+      : `<tr><td colspan="7" class="empty">Sin personal registrado</td></tr>`;
     $("#count").textContent = `Mostrando ${rows.length} personas`;
 
     document.querySelectorAll("#tbody input[type=checkbox]").forEach((cb) => (cb.onchange = () => cambiarActivo(cb.dataset.id, cb.checked)));
@@ -147,6 +149,9 @@ export function modalPersonal(p = null) {
   const edit = !!p;
   const rolActual = p?.rol || "profesor";
   const gruposTxt = (p?.grupos || []).map(grupoCorto).join(", ");
+  // Si tenía una materia que ya no está en el catálogo, se conserva como opción
+  const actuales = p?.materias || [];
+  const opcionesMaterias = [...MATERIAS, ...actuales.filter((m) => !MATERIAS.includes(m))];
 
   openModal(`
     <h3>${edit ? "Editar" : "Agregar"} personal</h3>
@@ -163,6 +168,12 @@ export function modalPersonal(p = null) {
           <label>Grupos que imparte</label>
           <input name="grupos" value="${esc(gruposTxt)}" placeholder="101, 102, 151" />
           <small class="hint">Separados por coma. Se guardan con el periodo ${esc(state.periodo)}.</small></div>
+        <div class="field full" id="f-materias" ${rolActual === "profesor" ? "" : "hidden"}>
+          <label>Materias que imparte *</label>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px;max-height:170px;overflow:auto;padding:8px 10px;border:1px solid #e6dcdc;border-radius:10px">
+            ${opcionesMaterias.map((m) => `<label class="check" style="font-size:13px"><input type="checkbox" name="materias" value="${esc(m)}" ${actuales.includes(m) ? "checked" : ""} /> ${esc(m)}</label>`).join("")}
+          </div>
+          <small class="hint">Marca todas las que da. Con esto se elige al profesor al armar los horarios.</small></div>
         ${edit ? "" : `<div class="field full"><label>Contraseña temporal *</label>
           <input name="password" required minlength="8" value="${passwordTemporal()}" autocomplete="off" />
           <small class="hint">Mínimo 8 caracteres. Se muestra una sola vez al guardar.</small></div>`}
@@ -179,7 +190,10 @@ export function modalPersonal(p = null) {
   const btn = $("#f-guardar");
   const listo = () => { btn.disabled = false; btn.textContent = "Guardar"; };
 
-  $("#f-pers [name=rol]").addEventListener("change", (e) => { $("#f-grupos").hidden = e.target.value !== "profesor"; });
+  $("#f-pers [name=rol]").addEventListener("change", (e) => {
+    $("#f-grupos").hidden = e.target.value !== "profesor";
+    $("#f-materias").hidden = e.target.value !== "profesor";
+  });
 
   if (edit) {
     $("#reset-pass").onclick = async () => {
@@ -197,6 +211,8 @@ export function modalPersonal(p = null) {
     const nombresGrupo = d.rol === "profesor" ? parseGrupos(d.grupos) : [];
     if (nombresGrupo.some((g) => g.includes("/"))) return mostrarError("Los grupos no pueden contener '/'");
     const grupos = nombresGrupo.map(grupoIdDe);
+    const materias = d.rol === "profesor" ? new FormData(e.target).getAll("materias") : [];
+    if (d.rol === "profesor" && !materias.length) return mostrarError("Marca al menos una materia que imparte el profesor");
 
     btn.disabled = true;
     btn.textContent = "Guardando…";
@@ -208,6 +224,7 @@ export function modalPersonal(p = null) {
         await updateDoc(doc(db, "usuarios", p.id), {
           nombre, telefono, rol: d.rol,
           grupos: d.rol === "profesor" ? grupos : deleteField(),
+          materias: d.rol === "profesor" ? materias : deleteField(),
           actualizadoEn: serverTimestamp(),
         });
       } catch (ex) {
@@ -249,7 +266,7 @@ export function modalPersonal(p = null) {
       creadoEn: serverTimestamp(),
       actualizadoEn: serverTimestamp(),
     };
-    if (d.rol === "profesor") perfil.grupos = grupos;
+    if (d.rol === "profesor") { perfil.grupos = grupos; perfil.materias = materias; }
 
     try {
       await setDoc(doc(db, "usuarios", uid), perfil);

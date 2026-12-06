@@ -1,9 +1,4 @@
-/* Select personalizado.
-   Reemplaza visualmente cada <select> nativo por un dropdown propio (el menú se posiciona
-   junto al botón y no se corta dentro de modales). El <select> original queda oculto y
-   sincronizado, así que .value, FormData y los eventos "change" siguen funcionando igual. */
-
-let abierto = null; // { wrap, btn, menu }
+let abierto = null;
 
 function cerrar() {
   if (!abierto) return;

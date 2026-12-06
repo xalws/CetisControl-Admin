@@ -649,12 +649,15 @@
     color: var(--red);
   }
   .linkish {
-    color: var(--maroon);
+    color: white;
     background: none;
     border: 0;
     cursor: pointer;
     text-decoration: underline;
-    padding: 0;
+    margin: 5px;
+    padding: 5px;
+    background-color: #421510;
+    border-radius: 15%;
   }
 
   .toast {
